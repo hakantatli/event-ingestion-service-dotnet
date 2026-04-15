@@ -1,0 +1,38 @@
+version: '3.8'
+
+services:
+  clickhouse:
+    image: clickhouse/clickhouse-server:latest-alpine
+    container_name: clickhouse-netcore
+    ports:
+      - "8123:8123"
+      - "9000:9000"
+    environment:
+      - CLICKHOUSE_USER=event_user
+      - CLICKHOUSE_PASSWORD=event_password
+      - CLICKHOUSE_DB=events_db
+    volumes:
+      - clickhouse-netcore-data:/var/lib/clickhouse
+    ulimits:
+      nofile:
+        soft: 262144
+        hard: 262144
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: event-ingestion-netcore
+    ports:
+      - "3000:3000"
+    environment:
+      - CLICKHOUSE_HOST=http://clickhouse:8123
+      - CLICKHOUSE_USER=event_user
+      - CLICKHOUSE_PASSWORD=event_password
+      - CLICKHOUSE_DATABASE=events_db
+    depends_on:
+      - clickhouse
+    restart: on-failure
+
+volumes:
+  clickhouse-netcore-data:
